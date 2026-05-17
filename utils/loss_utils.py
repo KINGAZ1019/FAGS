@@ -9,19 +9,16 @@
 # For inquiries contact  george.drettakis@inria.fr
 #
 
+from math import exp
+
 import torch
+import torch.fft
 import torch.nn.functional as F
 from torch.autograd import Variable
-from math import exp
-import torch.fft
 
 
 def l1_loss(network_output, gt):
     return torch.abs((network_output - gt)).mean()
-
-
-def l2_loss(network_output, gt):
-    return ((network_output - gt) ** 2).mean()
 
 
 def gaussian(window_size, sigma):
@@ -41,19 +38,6 @@ def create_window(window_size, channel):
         _2D_window.expand(channel, 1, window_size, window_size).contiguous()
     )
     return window
-
-
-def prepare_for_ssim(img1, img2, clamp=True):
-    if img1.dim() == 2:
-        img1 = img1.unsqueeze(0)
-    if img2.dim() == 2:
-        img2 = img2.unsqueeze(0)
-
-    if clamp:
-        img1 = torch.clamp(img1, 0.0, 1.0)
-        img2 = torch.clamp(img2, 0.0, 1.0)
-
-    return img1, img2
 
 
 def transform_for_ssim(img, domain="linear", eps=1e-6, clamp=True):
@@ -154,34 +138,9 @@ def _ssim(img1, img2, window, window_size, channel, size_average=True):
         return ssim_map.mean(1).mean(1).mean(1)
 
 
-def mse(img1, img2):
-    return ((img1 - img2) ** 2).view(img1.shape[0], -1).mean(1, keepdim=True)
-
-
 def psnr(img1, img2):
     mse = ((img1 - img2) ** 2).view(img1.shape[0], -1).mean(1, keepdim=True)
     return 20 * torch.log10(1.0 / torch.sqrt(mse))
-
-
-# def fourier_loss(pred, gt):
-#     """
-#     Compute Fourier-domain L2 loss between pred and gt.
-#     pred, gt: Tensors of shape [H, W] or [B, H, W]
-#     """
-#     # Add batch dim if missing
-#     if pred.dim() == 2:
-#         pred = pred.unsqueeze(0)
-#         gt = gt.unsqueeze(0)
-
-#     # Apply 2D FFT
-#     pred_fft = torch.fft.fft2(pred)
-#     gt_fft = torch.fft.fft2(gt)
-
-#     # Compute L2 difference in frequency domain
-#     diff = pred_fft - gt_fft
-#     loss = torch.mean(torch.abs(diff) ** 2)
-
-#     return loss
 
 
 def fourier_loss(pred, gt):

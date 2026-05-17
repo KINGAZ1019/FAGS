@@ -171,45 +171,6 @@ def readSpectrumImage(data_dir_path):
     return data_infos
 
 
-def getNorm_3d(specs_info, scale):
-    def get_center_and_diag(gatewa_pos_t, cam_center):
-        gatewa_pos_t = gatewa_pos_t.unsqueeze(1)
-        cam_center = torch.stack(cam_center, dim=1)
-
-        dists = torch.norm(cam_center - gatewa_pos_t, dim=0)
-        radius = torch.max(dists) * scale
-
-        deviations = cam_center - gatewa_pos_t
-        positive_deviations = deviations.clone()
-        negative_deviations = deviations.clone()
-
-        positive_deviations[positive_deviations < 0] = 0
-        negative_deviations[negative_deviations > 0] = 0
-
-        max_positive = positive_deviations.max(dim=1).values
-        max_negative = negative_deviations.min(dim=1).values.abs()
-
-        epsilon = 1e-6
-        max_positive[max_positive < epsilon] = 1.0
-        max_negative[max_negative < epsilon] = 1.0
-
-        return {
-            "max_positive": max_positive * scale,
-            "max_negative": max_negative * scale,
-        }, radius.item()
-
-    cam_centers = []
-    gatewa_pos = specs_info[0].T_rx
-
-    for cam in specs_info:
-        cam_centers.append(cam.T_tx)
-
-    diagonal, radius = get_center_and_diag(gatewa_pos, cam_centers)
-    translate = -gatewa_pos
-
-    return {"translate": translate, "radius": radius, "extent": diagonal}
-
-
 def getNorm_3d_v2(specs_info, scale, margin=1.5):
     gateway_pos = specs_info[0].T_rx
     all_positions = [gateway_pos]
@@ -416,55 +377,6 @@ def init_ply_v2(
     ply_data.write(ply_path)
 
     return xyz.shape[0]
-
-
-def generate_cube_coordinates(receiver_pos, camera_extent, cube_size):
-    x_min = receiver_pos[0] - camera_extent["max_negative"][0].item()
-    x_max = receiver_pos[0] + camera_extent["max_positive"][0].item()
-    y_min = receiver_pos[1] - camera_extent["max_negative"][1].item()
-    y_max = receiver_pos[1] + camera_extent["max_positive"][1].item()
-    z_min = receiver_pos[2] - camera_extent["max_negative"][2].item()
-    z_max = receiver_pos[2] + camera_extent["max_positive"][2].item()
-
-    num_cubes_x = int(np.ceil((x_max - x_min) / cube_size))
-    num_cubes_y = int(np.ceil((y_max - y_min) / cube_size))
-    num_cubes_z = int(np.ceil((z_max - z_min) / cube_size))
-
-    x_coords = (
-        np.linspace(x_min, x_max, num_cubes_x)
-        if num_cubes_x > 1
-        else np.array([(x_min + x_max) / 2])
-    )
-    y_coords = (
-        np.linspace(y_min, y_max, num_cubes_y)
-        if num_cubes_y > 1
-        else np.array([(y_min + y_max) / 2])
-    )
-    z_coords = (
-        np.linspace(z_min, z_max, num_cubes_z)
-        if num_cubes_z > 1
-        else np.array([(z_min + z_max) / 2])
-    )
-
-    x_grid, y_grid, z_grid = np.meshgrid(x_coords, y_coords, z_coords, indexing="ij")
-    cube_points = np.vstack([x_grid.ravel(), y_grid.ravel(), z_grid.ravel()]).T
-
-    return cube_points
-
-
-def generate_random_coordinates(receiver_pos, camera_extent, num_points):
-    x_min = receiver_pos[0] - camera_extent["max_negative"][0].item()
-    x_max = receiver_pos[0] + camera_extent["max_positive"][0].item()
-    y_min = receiver_pos[1] - camera_extent["max_negative"][1].item()
-    y_max = receiver_pos[1] + camera_extent["max_positive"][1].item()
-    z_min = receiver_pos[2] - camera_extent["max_negative"][2].item()
-    z_max = receiver_pos[2] + camera_extent["max_positive"][2].item()
-
-    x = np.random.uniform(x_min, x_max, num_points)
-    y = np.random.uniform(y_min, y_max, num_points)
-    z = np.random.uniform(z_min, z_max, num_points)
-
-    return np.column_stack((x, y, z))
 
 
 def estimate_cube_grid_shape(scene_min, scene_max, cube_size, density_factor=2):

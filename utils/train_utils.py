@@ -1,17 +1,12 @@
 import os
-import torch
-from random import randint
-import uuid
 import random
+import uuid
 
+import torch
 import yaml
 
 from .data_painter import paint_spectrum
 from .loss_utils import psnr, compute_ssim
-import torch.nn as nn
-
-# import lpips
-# loss_lpips_t = lpips.LPIPS(net='alex')
 
 
 try:
@@ -88,7 +83,6 @@ def training_report(
                     image_metric = image.unsqueeze(0)
                     gt_image_metric = gt_image.unsqueeze(0)
 
-                    # if tb_writer and (idx < 5):
                     if tb_writer:
                         file_name_test = config["name"] + "_view_{}/render".format(
                             viewpoint.spectrum_name
@@ -192,11 +186,3 @@ def prepare_output_and_logger(args):
         print("\nTensorboard not available: not logging progress!\n")
 
     return tb_writer
-
-
-def initialize_weights(module):
-
-    if isinstance(module, nn.Linear):
-        nn.init.kaiming_normal_(module.weight)
-        if module.bias is not None:
-            nn.init.constant_(module.bias, 0)

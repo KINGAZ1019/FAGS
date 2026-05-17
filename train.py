@@ -28,6 +28,9 @@ def resolve_lambda_dssim(opt_args, iteration):
     lambda_init = float(getattr(opt_args, "lambda_dssim_init", lambda_final))
     warmup_iters = max(1, int(getattr(opt_args, "lambda_dssim_warmup_iters", 1)))
 
+    if bool(getattr(opt_args, "loss_paper_mode", False)):
+        schedule = "constant"
+
     if schedule == "constant":
         return lambda_final
 
@@ -156,11 +159,19 @@ def training(
         gt = gt_spectrum.unsqueeze(dim=0)
         fourier_lo = fourier_loss(pred, gt)
 
+        if bool(getattr(optimization_para_args, "loss_paper_mode", False)):
+            # Eq. (12): L = (1 - lambda_dssim) * L1 + lambda_dssim * L_ssim
+            lambda_fourier = 0.0
+            lambda_freq_reg = 0.0
+        else:
+            lambda_fourier = optimization_para_args.lambda_dfourier
+            lambda_freq_reg = optimization_para_args.lambda_freq_reg
+
         loss = (
-            (1.0 - lambda_dssim - optimization_para_args.lambda_dfourier) * ll1
+            (1.0 - lambda_dssim - lambda_fourier) * ll1
             + lambda_dssim * ssim_loss
-            + optimization_para_args.lambda_dfourier * fourier_lo
-            + optimization_para_args.lambda_freq_reg * freq_reg_loss
+            + lambda_fourier * fourier_lo
+            + lambda_freq_reg * freq_reg_loss
         )
         loss.backward()
 

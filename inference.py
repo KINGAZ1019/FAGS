@@ -197,7 +197,6 @@ def main_inference():
     optimization_para_cls = OptimizationParams(parser)
     pipeline_para_cls = PipelineParams(parser)
 
-    parser.add_argument("--debug_from", type=int, default=-1)
     parser.add_argument("--detect_anomaly", action="store_true", default=False)
     parser.add_argument("--quiet", action="store_true", default=False)
     parser.add_argument("--start_checkpoint", type=str, default=None)

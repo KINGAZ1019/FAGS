@@ -105,16 +105,11 @@ class GaussianModel:
 
         self.setup_functions()
 
-        self.input_dim_emd = args.input_dim_emd
-        self.hidden_dim_1 = args.hidden_dim_1
-        self.hidden_dim_2 = args.hidden_dim_2
-        self.output_dim = args.output_dim
         self.point_code_dim = getattr(args, "point_code_dim", 0)
         self.point_code_targets = getattr(args, "point_code_targets", "all")
         self.freq_sh_scale = float(getattr(args, "freq_sh_scale", 0.25))
         self.freq_sh_bias_scale = float(getattr(args, "freq_sh_bias_scale", 0.05))
         self.freq_modulate_dc_only = bool(getattr(args, "freq_modulate_dc_only", True))
-        self.freq_att_scale = float(getattr(args, "freq_att_scale", 0.5))
         self.freq_splat_scale = float(getattr(args, "freq_splat_scale", 0.10))
         self.freq_sh_head_mode = str(
             getattr(args, "freq_sh_head_mode", "channel")
@@ -132,15 +127,6 @@ class GaussianModel:
         # When ablating freq_mod, force point_code_dim to 0
         if self.ablate_freq_mod:
             self.point_code_dim = 0
-
-        self.total_params = (
-            (self.input_dim_emd * self.hidden_dim_1)
-            + self.hidden_dim_1
-            + (self.hidden_dim_1 * self.hidden_dim_2)
-            + self.hidden_dim_2
-            + (self.hidden_dim_2 * self.output_dim)
-            + self.output_dim
-        )
 
         self.num_channels = 2
 

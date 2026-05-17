@@ -97,23 +97,17 @@ class ModelParams(ParamGroup):
         self.max_freq_log2 = 9
         self.num_freqs = 10
 
-        self.hidden_dim_1 = 256
-        self.hidden_dim_2 = 64
-        self.output_dim = 3
         self.point_code_dim = 8
         self.point_code_targets = "all"
         self.freq_sh_scale = 0.10
         self.freq_sh_bias_scale = 0.01
         self.freq_modulate_dc_only = True
-        self.freq_att_scale = 0.5
         self.freq_splat_scale = 0.10
         self.freq_sh_head_mode = "channel"
         self.freq_sh_max_order = 3
 
         self.ablate_freq_mod = False
         self.ablate_freq_splat = False
-
-        self.input_dim_emd = (3 + 2 * 3 * self.num_freqs) * 2
 
         super().__init__(parser, "Loading Parameters", sentinel)
 
@@ -125,8 +119,6 @@ class ModelParams(ParamGroup):
 
 class PipelineParams(ParamGroup):
     def __init__(self, parser):
-        self.convert_SHs_python = True
-        self.compute_cov3D_python = True
         self.debug = False
         self.radius_rx = 1.1
         self.aos_mode = "adaptive"
@@ -158,6 +150,13 @@ class OptimizationParams(ParamGroup):
         self.ssim_domain = "linear"
         self.ssim_log_eps = 1e-6
         self.lambda_freq_reg = 5e-4
+
+        # When enabled, the loss matches Eq. (12) in the paper:
+        #     L = (1 - lambda_dssim) * L1 + lambda_dssim * L_ssim
+        # i.e. Fourier loss and freq-modulation regularizer are zeroed,
+        # and the dssim schedule is forced to constant. Default keeps the
+        # current training behavior so existing experiments are unaffected.
+        self.loss_paper_mode = False
 
         self.densification_interval = 100
         self.opacity_reset_interval = 3000
