@@ -1,4 +1,4 @@
-# Xfreq-GS
+# XFreq-GS
 
 XfreqGS is the public-release codebase for the paper's RF spectrum synthesis experiments. This repository keeps only the minimal training, inference, rendering, and CUDA extension sources needed to reproduce the core workflow.
 
