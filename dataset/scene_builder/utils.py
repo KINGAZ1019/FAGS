@@ -6,6 +6,33 @@ import mitsuba as mi
 import numpy as np
 
 
+def _scalar_float(value) -> float:
+    """Convert a Python, NumPy, or single-element Dr.Jit value to float."""
+    if hasattr(value, "numpy"):
+        value = value.numpy()
+
+    array = np.asarray(value)
+    if array.size != 1:
+        raise ValueError(f"Expected a scalar value, got shape {array.shape}.")
+    return float(array.reshape(-1)[0])
+
+
+def _normalize_antenna_positions(antenna_pos) -> np.ndarray:
+    """Return antenna coordinates as [N_ant, 3] across Sionna versions."""
+    positions = np.asarray(antenna_pos, dtype=float)
+    if positions.ndim != 2:
+        raise ValueError(
+            f"antenna_pos must be a 2D array with one axis of length 3, got {positions.shape}."
+        )
+    if positions.shape[1] == 3:
+        return positions
+    if positions.shape[0] == 3:
+        return positions.T
+    raise ValueError(
+        f"antenna_pos must have shape [N_ant, 3] or [3, N_ant], got {positions.shape}."
+    )
+
+
 def _get_mitsuba_scene(scene):
     try:
         return scene._scene
@@ -102,7 +129,7 @@ def is_position_safe(scene, position, safety_radius: float = 0.5) -> bool:
     for dx, dy, dz in directions:
         ray = mi.Ray3f(mi.Point3f(px, py, pz), mi.Vector3f(dx, dy, dz))
         si = mi_scene.ray_intersect(ray)
-        if bool(si.is_valid()) and float(si.t) < float(safety_radius):
+        if bool(si.is_valid()) and _scalar_float(si.t) < float(safety_radius):
             return False
 
     return True
@@ -183,10 +210,7 @@ def bartlett_pas_algorithm_numpy(
 ) -> np.ndarray:
     """Bartlett power angular spectrum on a (theta in [0, pi/2], phi in [-pi, pi]) grid."""
     h_agg = np.asarray(h_agg).reshape(-1)
-    antenna_pos = np.asarray(antenna_pos, dtype=float)
-
-    if antenna_pos.ndim != 2 or antenna_pos.shape[1] != 3:
-        raise ValueError(f"antenna_pos must have shape [N_ant, 3], got {antenna_pos.shape}.")
+    antenna_pos = _normalize_antenna_positions(antenna_pos)
     if h_agg.size != antenna_pos.shape[0]:
         raise ValueError(
             f"Channel vector size {h_agg.size} does not match antenna count {antenna_pos.shape[0]}."
@@ -203,7 +227,7 @@ def bartlett_pas_algorithm_numpy(
     w = np.cos(theta_grid)
 
     d_k_flat = np.stack([u, v, w], axis=0).reshape(3, -1)
-    delta_r = antenna_pos.T @ d_k_flat
+    delta_r = antenna_pos @ d_k_flat
     k = 2.0 * np.pi / float(wavelength)
     phi_theo = -k * delta_r
 
